@@ -1,13 +1,13 @@
 /**
- * JestaChat — In-app messaging between employer and teenager
+ * JestaChat — In-app messaging between an organization and a volunteer
  *
  * Props:
  *   isOpen        boolean
  *   onClose       fn
- *   contract      { workerId, workerName, workerEmoji, employerName, employerEmoji,
- *                   jobTitle, status }
+ *   contract      { volunteerId, volunteerName, volunteerEmoji, orgName, orgEmoji,
+ *                   title, status }
  *                 status: "approved" | "finished" | "pending" | "rejected"
- *   viewerRole    "worker" | "employer"
+ *   viewerRole    "volunteer" | "org"
  */
 import { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -19,10 +19,10 @@ const VIOLET = "#7c3aed";
 
 // ── Seed messages (demo) ─────────────────────────────────────────────────────
 const SEED_MESSAGES = [
-  { id: 1, role: "employer", text: "שלום! אנחנו שמחים לאשר אותך לג׳סטה 🎉", time: "15:42" },
-  { id: 2, role: "worker",   text: "תודה רבה! כמה עלי להגיע לפני שעת ההתחלה?", time: "15:44" },
-  { id: 3, role: "employer", text: "תגיע 10 דקות מוקדם יותר לברייפינג קצר 👍", time: "15:45" },
-  { id: 4, role: "worker",   text: "מושלם, מגיע ב-15:50!", time: "15:46" },
+  { id: 1, role: "org", text: "היי! אישרנו את ההרשמה שלך, תודה שבאת לעזור 💜", time: "15:42" },
+  { id: 2, role: "volunteer",   text: "תודה רבה! כמה עלי להגיע לפני שעת ההתחלה?", time: "15:44" },
+  { id: 3, role: "org", text: "תגיע 10 דקות מוקדם להדרכה קצרה 👍", time: "15:45" },
+  { id: 4, role: "volunteer",   text: "מושלם, מגיע ב-15:50!", time: "15:46" },
 ];
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
@@ -84,7 +84,7 @@ function MessageBubble({ msg, viewerRole }) {
 }
 
 // ── JestaChat ─────────────────────────────────────────────────────────────────
-export default function JestaChat({ isOpen, onClose, contract, viewerRole = "worker" }) {
+export default function JestaChat({ isOpen, onClose, contract, viewerRole = "volunteer" }) {
   const [messages, setMessages] = useState(SEED_MESSAGES);
   const [input, setInput]       = useState("");
   const bottomRef               = useRef(null);
@@ -116,12 +116,12 @@ export default function JestaChat({ isOpen, onClose, contract, viewerRole = "wor
   };
 
   // Counterparty info
-  const counterName  = viewerRole === "worker"
-    ? contract?.employerName  ?? "מעסיק"
-    : contract?.workerName    ?? "מועמד";
-  const counterEmoji = viewerRole === "worker"
-    ? contract?.employerEmoji ?? "🏢"
-    : contract?.workerEmoji   ?? "🧑";
+  const counterName  = viewerRole === "volunteer"
+    ? contract?.orgName  ?? "ארגון"
+    : contract?.volunteerName    ?? "מתנדב/ת";
+  const counterEmoji = viewerRole === "volunteer"
+    ? contract?.orgEmoji ?? "🏢"
+    : contract?.volunteerEmoji   ?? "🧑";
 
   return (
     <AnimatePresence>
@@ -196,7 +196,7 @@ export default function JestaChat({ isOpen, onClose, contract, viewerRole = "wor
                   whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
                 }}
               >
-                {contract?.jobTitle ?? ""}
+                {contract?.title ?? ""}
               </div>
             </div>
 
@@ -246,7 +246,7 @@ export default function JestaChat({ isOpen, onClose, contract, viewerRole = "wor
                 flexShrink: 0,
               }}
             >
-              הצ׳אט נעול. ניתן להתכתב רק עם מועמדים שאושרו וכל עוד הג׳סטה פעילה.
+              הצ׳אט נעול. ניתן להתכתב רק עם מתנדבים שאושרו וכל עוד ההתנדבות פעילה.
             </div>
           )}
 

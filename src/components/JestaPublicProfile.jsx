@@ -1,34 +1,34 @@
 /**
- * JestaPublicProfile — Modal overlay for worker or employer public profile
+ * JestaPublicProfile — Modal overlay for a volunteer or organization public profile
  *
  * Props:
  *   isOpen    boolean
  *   onClose   fn
- *   type      "worker" | "employer"
+ *   type      "volunteer" | "org"
  *   userData  object (optional overrides)
  */
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Star, CheckCircle2, MapPin, Zap, Shield, Briefcase } from "lucide-react";
+import { X, Star, HandHeart, MessageCircle } from "lucide-react";
 
-export const WORKER_DEFAULTS = {
+export const VOLUNTEER_DEFAULTS = {
   name: "יובל כהן",
   rating: 4.9,
-  shifts: 24,
-  level: "ג׳סטר זהב",
+  hours: 38,
+  level: "מתנדב/ת זהב",
   city: "ראשון לציון",
-  bio: "עובד מהיר, אמין ותמיד בזמן. אוהב עבודה עם אנשים ומוכן לכל משימה!",
-  badges: ["⚡ מהיר תגובה", "✅ מאומת", "⭐ מועדף"],
+  bio: "אוהב בעלי חיים ואנשים, מגיע בזמן ותמיד שמח לעזור. מתנדב במסגרת מחויבות אישית.",
+  badges: ["💜 מתנדב/ת קבוע/ה", "✅ מאומת", "🐾 חובב/ת חיות"],
 };
 
-export const EMPLOYER_DEFAULTS = {
-  name: "אורן פרידמן",
-  business: "סינמה סיטי",
+export const ORG_DEFAULTS = {
+  name: "דנה לוי",
+  business: "מקלט החיות השכונתי",
   rating: 4.9,
-  totalShifts: 47,
-  level: "מעסיק מובחר",
-  city: "ראשון לציון",
-  bio: "מנהל משמרות בסינמה סיטי, מעסיק הוגן ומשלם מיד בסוף כל משמרת.",
-  badges: ["💼 מעסיק מאומת", "✅ תשלום מיידי", "🏆 ב-5% המובילים"],
+  totalListings: 47,
+  level: "ארגון מוביל",
+  city: "רמת גן",
+  bio: "מקלט קטן לכלבים וחתולים שמחכים לאימוץ. מלווים כל מתנדב/ת ונותנים אישור שעות בסוף כל התנדבות.",
+  badges: ["🏢 ארגון מאומת", "📜 אישור שעות", "🏆 מתנדבים ממליצים"],
 };
 
 const SLATE  = "#0f172a";
@@ -36,9 +36,9 @@ const MUTED  = "#64748b";
 const VIOLET = "#7c3aed";
 const GOLD   = "#d97706";
 
-export default function JestaPublicProfile({ isOpen, onClose, type = "worker", userData }) {
-  const isWorker = type === "worker";
-  const defaults = isWorker ? WORKER_DEFAULTS : EMPLOYER_DEFAULTS;
+export default function JestaPublicProfile({ isOpen, onClose, type = "volunteer", userData }) {
+  const isVolunteer = type !== "org"; // volunteer profile
+  const defaults = isVolunteer ? VOLUNTEER_DEFAULTS : ORG_DEFAULTS;
   const data = { ...defaults, ...userData };
 
   return (
@@ -75,12 +75,12 @@ export default function JestaPublicProfile({ isOpen, onClose, type = "worker", u
             <div style={{ flex: 1, overflowY: "auto", padding: "12px 20px 32px" }}>
               {/* Avatar + name */}
               <div style={{ display: "flex", alignItems: "center", gap: 16, marginBottom: 16 }}>
-                <div style={{ width: 72, height: 72, borderRadius: "50%", background: isWorker ? "linear-gradient(135deg,#a78bfa,#7c3aed)" : "linear-gradient(135deg,#fbbf24,#d97706)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 32, flexShrink: 0, border: `3px solid ${isWorker ? "#ede9fe" : "#fde68a"}`, boxShadow: `0 6px 20px ${isWorker ? "rgba(124,58,237,0.25)" : "rgba(217,119,6,0.25)"}` }}>
-                  {isWorker ? "🧑" : "👨‍💼"}
+                <div style={{ width: 72, height: 72, borderRadius: "50%", background: isVolunteer ? "linear-gradient(135deg,#a78bfa,#7c3aed)" : "linear-gradient(135deg,#fbbf24,#d97706)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 32, flexShrink: 0, border: `3px solid ${isVolunteer ? "#ede9fe" : "#fde68a"}`, boxShadow: `0 6px 20px ${isVolunteer ? "rgba(124,58,237,0.25)" : "rgba(217,119,6,0.25)"}` }}>
+                  {isVolunteer ? "🧑" : "🏢"}
                 </div>
                 <div>
                   <div style={{ fontSize: 20, fontWeight: 900, color: SLATE }}>{data.name}</div>
-                  {!isWorker && data.business && (
+                  {!isVolunteer && data.business && (
                     <div style={{ fontSize: 13, color: VIOLET, fontWeight: 700, marginTop: 2 }}>{data.business}</div>
                   )}
                   <div style={{ display: "flex", alignItems: "center", gap: 4, marginTop: 4 }}>
@@ -93,7 +93,7 @@ export default function JestaPublicProfile({ isOpen, onClose, type = "worker", u
               {/* Stats */}
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10, marginBottom: 18 }}>
                 {[
-                  { label: isWorker ? "משמרות" : "ג׳סטות", value: isWorker ? data.shifts : data.totalShifts },
+                  { label: isVolunteer ? "שעות התנדבות" : "התנדבויות שפורסמו", value: isVolunteer ? data.hours : data.totalListings },
                   { label: "דירוג", value: `${data.rating} ⭐` },
                   { label: "עיר", value: data.city },
                 ].map((s, i) => (
@@ -121,8 +121,8 @@ export default function JestaPublicProfile({ isOpen, onClose, type = "worker", u
 
               {/* CTA */}
               <motion.button whileTap={{ scale: 0.97 }} whileHover={{ scale: 1.01 }}
-                style={{ width: "100%", padding: "14px", borderRadius: 50, border: "none", background: isWorker ? "linear-gradient(135deg,#9333ea,#ec4899)" : "linear-gradient(135deg,#d97706,#92400e)", color: "#fff", fontSize: 15, fontWeight: 900, cursor: "pointer", fontFamily: "inherit", boxShadow: isWorker ? "0 6px 20px rgba(147,51,234,0.35)" : "0 6px 20px rgba(217,119,6,0.35)", display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
-                {isWorker ? <><Zap size={16} fill="#facc15" color="#facc15" /> שלח הצעת עבודה</> : <><Briefcase size={16} /> צור קשר עם המעסיק</>}
+                style={{ width: "100%", padding: "14px", borderRadius: 50, border: "none", background: isVolunteer ? "linear-gradient(135deg,#9333ea,#ec4899)" : "linear-gradient(135deg,#d97706,#92400e)", color: "#fff", fontSize: 15, fontWeight: 900, cursor: "pointer", fontFamily: "inherit", boxShadow: isVolunteer ? "0 6px 20px rgba(147,51,234,0.35)" : "0 6px 20px rgba(217,119,6,0.35)", display: "flex", alignItems: "center", justifyContent: "center", gap: 8 }}>
+                {isVolunteer ? <><HandHeart size={16} /> הזמנה להתנדבות</> : <><MessageCircle size={16} /> יצירת קשר עם הארגון</>}
               </motion.button>
             </div>
           </motion.div>

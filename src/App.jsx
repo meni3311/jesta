@@ -2,12 +2,13 @@ import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { MessageCircle } from "lucide-react";
 
-import { INITIAL_JOBS }          from "./components/JestaJobsFeed";
-import JestaJobsFeed             from "./components/JestaJobsFeed";
-import JestaJobDetails           from "./components/JestaJobDetails";
+import { INITIAL_OPPORTUNITIES } from "./data/opportunities";
+import { ROLES }                 from "./config/platform";
+import JestaOpportunitiesFeed    from "./components/JestaOpportunitiesFeed";
+import JestaOpportunityDetails   from "./components/JestaOpportunityDetails";
 import JestaPending              from "./components/JestaPending";
 import JestaSchedule             from "./components/JestaSchedule";
-import JestaEmployerDashboard    from "./components/JestaEmployerDashboard";
+import JestaOrgDashboard         from "./components/JestaOrgDashboard";
 import JestaSidebar              from "./components/JestaSidebar";
 import JestaCreateModal          from "./components/JestaCreateModal";
 import JestaPublicProfile        from "./components/JestaPublicProfile";
@@ -30,12 +31,14 @@ const tx   = { type: "tween",  ease: [0.32, 0, 0.1, 1], duration: 0.38 };
 const txUp = { type: "spring", stiffness: 320, damping: 34 };
 
 export default function App() {
-  const [jobs, setJobs] = useState(INITIAL_JOBS);
+  const [opps, setOpps] = useState(INITIAL_OPPORTUNITIES);
 
-  const [approvedWorkerIds, setApprovedWorkerIds] = useState(new Set());
-  const approveWorker = (workerId) =>
-    setApprovedWorkerIds((prev) => new Set([...prev, workerId]));
-  const cinemaApproved = approvedWorkerIds.has("w-1");
+  // Demo link between screens: approving volunteer "v-1" on the org dashboard
+  // marks the matching sign-up as approved on the volunteer's schedule.
+  const [approvedVolunteerIds, setApprovedVolunteerIds] = useState(new Set());
+  const approveVolunteer = (volunteerId) =>
+    setApprovedVolunteerIds((prev) => new Set([...prev, volunteerId]));
+  const demoSignupApproved = approvedVolunteerIds.has("v-1");
 
   const [screen,   setScreen]   = useState("feed");
   const [selected, setSelected] = useState(null);
@@ -44,12 +47,12 @@ export default function App() {
   const [sidebarOpen,     setSidebarOpen]     = useState(false);
   const [createModalOpen, setCreateModalOpen] = useState(false);
 
-  const [profileModal, setProfileModal] = useState({ isOpen: false, type: "worker", data: null });
+  const [profileModal, setProfileModal] = useState({ isOpen: false, type: ROLES.VOLUNTEER, data: null });
 
-  const [chatModal, setChatModal]   = useState({ isOpen: false, contract: null, viewerRole: "worker" });
+  const [chatModal, setChatModal]   = useState({ isOpen: false, contract: null, viewerRole: ROLES.VOLUNTEER });
   const [inboxOpen, setInboxOpen]   = useState(false);
 
-  const openChat  = (contract, viewerRole = "worker") =>
+  const openChat  = (contract, viewerRole = ROLES.VOLUNTEER) =>
     setChatModal({ isOpen: true, contract, viewerRole });
   const closeChat = () => setChatModal((p) => ({ ...p, isOpen: false }));
 
@@ -61,23 +64,23 @@ export default function App() {
     if (typeof typeOrData === "string") {
       setProfileModal({ isOpen: true, type: typeOrData, data: extraData });
     } else {
-      const type = typeOrData?.type ?? "worker";
+      const type = typeOrData?.type ?? ROLES.VOLUNTEER;
       setProfileModal({ isOpen: true, type, data: typeOrData });
     }
   };
   const closeProfile = () => setProfileModal((p) => ({ ...p, isOpen: false }));
 
-  const goTo = (scr, job = null, direction = 1) => {
-    setSelected(job); setDir(direction); setScreen(scr); setSidebarOpen(false);
+  const goTo = (scr, opp = null, direction = 1) => {
+    setSelected(opp); setDir(direction); setScreen(scr); setSidebarOpen(false);
   };
-  const goToDetails           = (job) => goTo("details", job, 1);
-  const goToPending           = (job) => goTo("pending", job, 1);
-  const goToSchedule          = ()    => goTo("schedule", null, 1);
-  const goToEmployerDashboard = ()    => goTo("employer-dashboard", null, 1);
+  const goToDetails      = (opp) => goTo("details", opp, 1);
+  const goToPending      = (opp) => goTo("pending", opp, 1);
+  const goToSchedule     = ()    => goTo("schedule", null, 1);
+  const goToOrgDashboard = ()    => goTo("org-dashboard", null, 1);
   const goBack                = ()    => goTo("feed", null, -1);
 
-  const handlePublish = (newJob) => {
-    setJobs((prev) => [newJob, ...prev]);
+  const handlePublish = (newOpp) => {
+    setOpps((prev) => [newOpp, ...prev]);
     setSidebarOpen(false);
     setScreen("feed");
   };
@@ -89,8 +92,9 @@ export default function App() {
   const pushEnter = dir === -1 ? slide.enterRight : slide.enterLeft;
   const pushExit  = dir === 1  ? slide.exitLeft   : slide.exitRight;
 
-  // Hide FAB when chat or inbox is open
-  const showFab = !chatModal.isOpen && !inboxOpen && !sidebarOpen;
+  // Hide FAB when chat or inbox is open, and on screens with their own bottom CTA
+  const showFab = !chatModal.isOpen && !inboxOpen && !sidebarOpen
+    && screen !== "details" && screen !== "pending";
 
   return (
     <div style={{
@@ -107,7 +111,7 @@ export default function App() {
           {screen === "feed" && (
             <motion.div key="feed" style={{ position: "absolute", inset: 0 }}
               initial={pushEnter} animate={slide.center} exit={pushExit} transition={tx}>
-              <JestaJobsFeed jobs={jobs} onJobSelect={goToDetails} onApply={goToPending}
+              <JestaOpportunitiesFeed opps={opps} onSelect={goToDetails}
                 onOpenSidebar={() => setSidebarOpen(true)} onOpenProfile={openProfile} />
             </motion.div>
           )}
@@ -118,14 +122,14 @@ export default function App() {
               animate={slide.center}
               exit={dir === -1 ? slide.exitRight : slide.exitLeft}
               transition={tx}>
-              <JestaJobDetails job={selected} onBack={goBack} onApply={goToPending} onOpenProfile={openProfile} />
+              <JestaOpportunityDetails opp={selected} onBack={goBack} onJoin={goToPending} onOpenProfile={openProfile} />
             </motion.div>
           )}
 
           {screen === "pending" && (
             <motion.div key="pending" style={{ position: "absolute", inset: 0 }}
               initial={slide.enterLeft} animate={slide.center} exit={slide.exitRight} transition={tx}>
-              <JestaPending job={selected} onBack={goBack} />
+              <JestaPending opp={selected} onBack={goBack} />
             </motion.div>
           )}
 
@@ -134,23 +138,23 @@ export default function App() {
               initial={slideUp.enter} animate={slideUp.center} exit={slideUp.exit} transition={txUp}>
               <JestaSchedule
                 onBack={goBack}
-                isApproved={cinemaApproved}
-                onLocalApprove={() => approveWorker("w-1")}
-                onOpenChat={(contract) => openChat(contract, "worker")}
+                isApproved={demoSignupApproved}
+                onLocalApprove={() => approveVolunteer("v-1")}
+                onOpenChat={(contract) => openChat(contract, ROLES.VOLUNTEER)}
               />
             </motion.div>
           )}
 
-          {screen === "employer-dashboard" && (
-            <motion.div key="employer-dashboard" style={{ position: "absolute", inset: 0 }}
+          {screen === "org-dashboard" && (
+            <motion.div key="org-dashboard" style={{ position: "absolute", inset: 0 }}
               initial={slideUp.enter} animate={slideUp.center} exit={slideUp.exit} transition={txUp}>
-              <JestaEmployerDashboard
+              <JestaOrgDashboard
                 onBack={goBack}
                 onOpenCreate={handleOpenCreate}
-                onApproveWorker={approveWorker}
-                approvedWorkerIds={approvedWorkerIds}
+                onApproveVolunteer={approveVolunteer}
+                approvedVolunteerIds={approvedVolunteerIds}
                 onOpenProfile={openProfile}
-                onOpenChat={(contract) => openChat(contract, "employer")}
+                onOpenChat={(contract) => openChat(contract, ROLES.ORG)}
               />
             </motion.div>
           )}
@@ -219,7 +223,7 @@ export default function App() {
           onClose={() => setSidebarOpen(false)}
           onGoToSchedule={goToSchedule}
           onOpenCreateModal={handleOpenCreate}
-          onGoToEmployerDashboard={goToEmployerDashboard}
+          onGoToOrgDashboard={goToOrgDashboard}
           onOpenProfile={openProfile}
         />
 
@@ -241,7 +245,7 @@ export default function App() {
           isOpen={inboxOpen}
           onClose={() => setInboxOpen(false)}
           onOpenChat={openChatFromInbox}
-          viewerRole="worker"
+          viewerRole={ROLES.VOLUNTEER}
         />
 
         {/* Individual chat — z-8000 */}

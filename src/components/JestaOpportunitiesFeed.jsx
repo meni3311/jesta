@@ -1,19 +1,18 @@
 /**
- * JestaJobsFeed — Full-screen map + draggable bottom sheet + advanced filters
+ * JestaOpportunitiesFeed — Full-screen map + draggable bottom sheet + filters
  *
  * Interaction model:
- *   • Map pin tap   → navigate directly to JestaJobDetails (same as card tap)
- *   • Card tap      → navigate to full JestaJobDetails screen (onJobSelect)
- *   • Apply button  → lives only in JestaJobDetails
+ *   • Map pin tap   → navigate directly to JestaOpportunityDetails
+ *   • Card tap      → navigate to JestaOpportunityDetails (onSelect)
+ *   • Join button   → lives only in JestaOpportunityDetails
  *
- * Filter chain: keyword → radius (Haversine) → minWage → minRating
+ * Filter chain: keyword → radius (Haversine) → cause → minRating
  *
  * Props:
- *   jobs            Job[]
- *   onJobSelect(job) card tap / pin tap → Details
- *   onApply(job)     kept in signature for Details screen usage
+ *   opps             Opportunity[]
+ *   onSelect(opp)    card tap / pin tap → Details
  *   onOpenSidebar()  avatar tap → Sidebar
- *   onOpenProfile()  employer name tap → PublicProfile
+ *   onOpenProfile()  organization name tap → PublicProfile
  */
 import {
   useState, useRef, useEffect, useMemo, useCallback,
@@ -23,8 +22,10 @@ import {
 } from "framer-motion";
 import {
   Clock, MapPin, CheckCircle2, Zap, Search,
-  SlidersHorizontal, Star, X as IconX, ChevronRight,
+  SlidersHorizontal, Star, X as IconX, ChevronRight, Users,
 } from "lucide-react";
+import { INITIAL_OPPORTUNITIES, CAUSES, causeById, spotsLeft } from "../data/opportunities";
+import { BRAND, listingBadge } from "../config/platform";
 
 // ─── Design tokens ────────────────────────────────────────────────────────────
 const VIOLET    = "#7c3aed";
@@ -33,31 +34,6 @@ const MUTED     = "#94a3b8";
 const SLATE     = "#0f172a";
 const GOLD      = "#fbbf24";
 
-// ─── Seed jobs ────────────────────────────────────────────────────────────────
-export const INITIAL_JOBS = [
-  {
-    id: 1, employer: "סינמה סיטי", title: "עוזר בדוכן פופקורן",
-    pay: "₪55", payRaw: 55, employerRating: 4.9,
-    time: "היום, 16:00–22:00", dist: "700 מטר ממך",
-    perks: ["מזומן בסוף המשמרת", "אוכל כלול"],
-    lat: 31.9774, lng: 34.7787, slideIndex: 0,
-  },
-  {
-    id: 2, employer: "משפחת כהן", title: 'דוגווקר ל-3 כלבים מתוקים',
-    pay: "₪70", payRaw: 70, employerRating: 4.7,
-    time: "מחר בבוקר ☀️", dist: '1.2 ק"מ',
-    perks: ["מזומן בסוף", "עבודה בשטח פתוח"],
-    lat: 32.0711, lng: 34.8213, slideIndex: 2,
-  },
-  {
-    id: 3, employer: "Urban Outfitters", title: "קיפול בגדים והכנת משלוחים",
-    pay: "₪50", payRaw: 50, employerRating: 4.5,
-    time: "יום שישי 🗓️", dist: "קניון עזריאלי",
-    perks: ["העברה בנקאית", "הנחה בחנות"],
-    lat: 32.0731, lng: 34.7920, slideIndex: 1,
-  },
-];
-
 // ─── Constants ────────────────────────────────────────────────────────────────
 const SNAP       = { OPEN: 150, PEEK: 490, MIN: 690 };
 const MAP_CENTER = [32.030, 34.800];
@@ -65,7 +41,7 @@ const MAP_ZOOM   = 11;
 const USER_LAT   = 32.0608;
 const USER_LNG   = 34.7874;
 
-const FILTER_DEFAULTS = { radius: 50, minWage: 40, minRating: 0, keyword: "" };
+const FILTER_DEFAULTS = { radius: 50, cause: null, minRating: 0, keyword: "" };
 
 // ─── Haversine ────────────────────────────────────────────────────────────────
 function haversine(lat1, lng1, lat2, lng2) {
@@ -80,8 +56,9 @@ function haversine(lat1, lng1, lat2, lng2) {
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
-// ─── Leaflet price icon ───────────────────────────────────────────────────────
-function createPriceIcon(pay, isActive, isNew = false) {
+// ─── Leaflet pin icon (cause emoji + duration) ───────────────────────────────────────────────────────
+function createPinIcon(opp, isActive, isNew = false) {
+  const label = `${causeById(opp.cause).emoji} ${listingBadge(opp)}`;
   const bg     = isActive
     ? "linear-gradient(135deg,#c084fc 0%,#6d28d9 100%)"
     : "linear-gradient(135deg,#8b5cf6 0%,#4c1d95 100%)";
@@ -95,7 +72,7 @@ function createPriceIcon(pay, isActive, isNew = false) {
   const newStyle = isNew ? "animation:jp .55s cubic-bezier(.34,1.56,.64,1) both;" : "";
   return window.L.divIcon({
     className: "",
-    iconSize: [56, 46], iconAnchor: [28, 46],
+    iconSize: [72, 46], iconAnchor: [36, 46],
     html: `<style>${newAnim}</style>
       <div style="background:${bg};color:#fff;
         font-family:'Heebo','Segoe UI',sans-serif;font-size:13px;font-weight:900;
@@ -105,7 +82,7 @@ function createPriceIcon(pay, isActive, isNew = false) {
         display:inline-block;letter-spacing:-0.3px;
         transform:${isActive ? "scale(1.08)" : "scale(1)"};
         transition:transform .2s;position:relative;${newStyle}">
-        ${pay}
+        ${label}
         <div style="position:absolute;bottom:-9px;left:50%;
           transform:translateX(-50%);width:0;height:0;
           border-left:6px solid transparent;border-right:6px solid transparent;
@@ -115,7 +92,7 @@ function createPriceIcon(pay, isActive, isNew = false) {
 }
 
 // ─── Live Leaflet map ─────────────────────────────────────────────────────────
-function LiveMap({ jobs, activePin, onPinClick, visibleJobIds }) {
+function LiveMap({ opps, activePin, onPinClick, visibleIds }) {
   const containerRef = useRef(null);
   const mapRef       = useRef(null);
   const markersRef   = useRef({});
@@ -145,24 +122,24 @@ function LiveMap({ jobs, activePin, onPinClick, visibleJobIds }) {
 
   useEffect(() => {
     if (!mapRef.current || !window.L) return;
-    jobs.forEach((job) => {
-      if (markersRef.current[job.id]) return;
-      const marker = window.L.marker([job.lat, job.lng], {
-        icon: createPriceIcon(job.pay, activePin === job.id, !!job.isNew),
+    opps.forEach((opp) => {
+      if (markersRef.current[opp.id]) return;
+      const marker = window.L.marker([opp.lat, opp.lng], {
+        icon: createPinIcon(opp, activePin === opp.id, !!opp.isNew),
       }).addTo(mapRef.current);
-      marker.on("click", () => onPinClick(job));
-      markersRef.current[job.id] = marker;
-      if (job.isNew) mapRef.current.flyTo([job.lat, job.lng], 14, { animate: true, duration: 1.1 });
+      marker.on("click", () => onPinClick(opp));
+      markersRef.current[opp.id] = marker;
+      if (opp.isNew) mapRef.current.flyTo([opp.lat, opp.lng], 14, { animate: true, duration: 1.1 });
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [jobs]);
+  }, [opps]);
 
   useEffect(() => {
-    jobs.forEach((job) => {
-      markersRef.current[job.id]?.setIcon(createPriceIcon(job.pay, activePin === job.id));
+    opps.forEach((opp) => {
+      markersRef.current[opp.id]?.setIcon(createPinIcon(opp, activePin === opp.id));
     });
     if (activePin && mapRef.current) {
-      const a = jobs.find((j) => j.id === activePin);
+      const a = opps.find((j) => j.id === activePin);
       if (a) mapRef.current.panTo([a.lat, a.lng], { animate: true, duration: 0.6 });
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -171,9 +148,9 @@ function LiveMap({ jobs, activePin, onPinClick, visibleJobIds }) {
   useEffect(() => {
     if (!mapRef.current) return;
     Object.entries(markersRef.current).forEach(([id, marker]) => {
-      marker.setOpacity(visibleJobIds.has(Number(id)) ? 1 : 0.15);
+      marker.setOpacity(visibleIds.has(Number(id)) ? 1 : 0.15);
     });
-  }, [visibleJobIds]);
+  }, [visibleIds]);
 
   return (
     <div ref={containerRef} style={{ position: "absolute", inset: 0, zIndex: 0, background: "#0f172a" }} />
@@ -219,18 +196,33 @@ function RadiusPanel({ value, onChange }) {
     <div>
       <div style={{ fontSize: 12, color: MUTED, fontWeight: 700, letterSpacing: 0.4, textTransform: "uppercase", marginBottom: 6 }}>📍 רדיוס חיפוש מהמיקום שלי</div>
       <SliderRow value={value} min={1} max={50} step={1} onChange={onChange} formatLabel={(v) => `${v} ק״מ`} />
-      <div style={{ fontSize: 11, color: "rgba(167,139,250,0.55)", marginTop: 8, fontWeight: 500 }}>מציג ג׳סטות עד {value} ק״מ מהמיקום שלך</div>
+      <div style={{ fontSize: 11, color: "rgba(167,139,250,0.55)", marginTop: 8, fontWeight: 500 }}>מציג התנדבויות עד {value} ק״מ מהמיקום שלך</div>
     </div>
   );
 }
 
-function WagePanel({ value, onChange }) {
+function CausePanel({ value, onChange }) {
   return (
     <div>
-      <div style={{ fontSize: 12, color: MUTED, fontWeight: 700, letterSpacing: 0.4, textTransform: "uppercase", marginBottom: 6 }}>💰 שכר מינימלי לשעה</div>
-      <SliderRow value={value} min={30} max={120} step={5} onChange={onChange} formatLabel={(v) => v >= 120 ? "₪120+" : `₪${v}`} />
-      <div style={{ fontSize: 11, color: "rgba(167,139,250,0.55)", marginTop: 8, fontWeight: 500 }}>
-        {value >= 120 ? "מציג את כל הג׳סטות" : `מציג ג׳סטות עם שכר של ₪${value}+ לשעה`}
+      <div style={{ fontSize: 12, color: MUTED, fontWeight: 700, letterSpacing: 0.4, textTransform: "uppercase", marginBottom: 10 }}>💜 תחום התנדבות</div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 7 }}>
+        {CAUSES.map((c) => {
+          const active = value === c.id;
+          return (
+            <motion.button key={c.id} whileTap={{ scale: 0.92 }}
+              onClick={() => onChange(active ? null : c.id)}
+              style={{ padding: "8px 4px", borderRadius: 12, cursor: "pointer", fontFamily: "inherit",
+                border: active ? "1px solid #a78bfa" : "1px solid rgba(255,255,255,0.12)",
+                background: active ? "rgba(124,58,237,0.45)" : "rgba(255,255,255,0.06)",
+                display: "flex", flexDirection: "column", alignItems: "center", gap: 2 }}>
+              <span style={{ fontSize: 18 }}>{c.emoji}</span>
+              <span style={{ fontSize: 11, fontWeight: 700, color: active ? "#fff" : "rgba(255,255,255,0.7)" }}>{c.label}</span>
+            </motion.button>
+          );
+        })}
+      </div>
+      <div style={{ fontSize: 11, color: "rgba(167,139,250,0.55)", marginTop: 10, fontWeight: 500 }}>
+        {value ? `מציג רק התנדבויות בתחום ${causeById(value).label}` : "מציג את כל התחומים"}
       </div>
     </div>
   );
@@ -239,7 +231,7 @@ function WagePanel({ value, onChange }) {
 function RatingPanel({ value, onChange }) {
   return (
     <div>
-      <div style={{ fontSize: 12, color: MUTED, fontWeight: 700, letterSpacing: 0.4, textTransform: "uppercase", marginBottom: 12 }}>⭐ דירוג מעסיק מינימלי</div>
+      <div style={{ fontSize: 12, color: MUTED, fontWeight: 700, letterSpacing: 0.4, textTransform: "uppercase", marginBottom: 12 }}>⭐ דירוג ארגון מינימלי</div>
       <div style={{ display: "flex", gap: 10, justifyContent: "center" }}>
         {[1, 2, 3, 4, 5].map((star) => (
           <motion.button key={star} whileTap={{ scale: 0.85 }} whileHover={{ scale: 1.15 }}
@@ -287,10 +279,10 @@ function EmptyState({ onReset }) {
       <motion.div animate={{ rotate: [0, -10, 10, -6, 6, 0] }}
         transition={{ duration: 1.4, delay: 0.3, ease: "easeInOut" }} style={{ fontSize: 52 }}>🔍</motion.div>
       <div style={{ fontSize: 16, fontWeight: 800, color: SLATE, textAlign: "center", lineHeight: 1.4 }}>
-        אין ג׳סטות שעונות על הסינון המדויק שלך...
+        אין התנדבויות שעונות על הסינון שלך...
       </div>
       <div style={{ fontSize: 13, color: MUTED, textAlign: "center", lineHeight: 1.6, maxWidth: 240 }}>
-        נסה להרחיב את הרדיוס, להוריד את שכר המינימום, או לאפס את הסינון ⚡
+        נסו להרחיב את הרדיוס, לבחור תחום אחר או לאפס את הסינון 💜
       </div>
       <motion.button whileTap={{ scale: 0.96 }} onClick={onReset}
         style={{
@@ -306,12 +298,14 @@ function EmptyState({ onReset }) {
   );
 }
 
-// ─── Job preview card — full card tappable, no apply button ───────────────────
-function JobCard({ job, isActive, onJobSelect, onViewEmployer }) {
+// ─── Opportunity preview card — full card tappable, no apply button ───────────────────
+function OpportunityCard({ opp, isActive, onSelect, onViewOrg }) {
+  const cause = causeById(opp.cause);
+  const left  = spotsLeft(opp);
   return (
     <motion.div
       whileTap={{ scale: 0.985 }}
-      onClick={() => onJobSelect(job)}
+      onClick={() => onSelect(opp)}
       style={{
         background: "#fff",
         borderRadius: 20,
@@ -329,59 +323,61 @@ function JobCard({ job, isActive, onJobSelect, onViewEmployer }) {
         <div style={{ position: "absolute", top: 0, right: 0, width: 3, height: "100%", background: "linear-gradient(180deg,#9333ea,#ec4899)", borderRadius: "0 20px 20px 0" }} />
       )}
 
-      {/* Employer + pay */}
+      {/* Organization + cause */}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 5 }}>
         <motion.div whileTap={{ scale: 0.93 }}
-          onClick={(e) => { e.stopPropagation(); onViewEmployer?.(); }}
+          onClick={(e) => { e.stopPropagation(); onViewOrg?.(); }}
           style={{ fontSize: 11, color: VIOLET, fontWeight: 700, letterSpacing: 0.3, textTransform: "uppercase", cursor: "pointer", borderBottom: "1px dashed rgba(124,58,237,0.35)", paddingBottom: 1 }}>
-          {job.employer}
+          {opp.org}
         </motion.div>
-        <div style={{ fontSize: 15, fontWeight: 900, color: "#5b21b6", lineHeight: 1 }}>
-          {job.pay}
-          <span style={{ fontSize: 11, fontWeight: 500, color: "#a78bfa", marginRight: 2 }}> / שעה</span>
+        <div style={{ fontSize: 11.5, fontWeight: 800, color: cause.color, background: `${cause.color}14`, padding: "3px 9px", borderRadius: 20, lineHeight: 1.3, flexShrink: 0 }}>
+          {cause.emoji} {cause.label}
         </div>
       </div>
 
       {/* Title */}
       <div style={{ fontSize: 16, fontWeight: 800, color: SLATE, lineHeight: 1.3, marginBottom: 8 }}>
-        {job.title}
+        {opp.title}
       </div>
 
       {/* New badge */}
-      {job.isNew && (
+      {opp.isNew && (
         <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }}
           transition={{ type: "spring", stiffness: 380, damping: 20 }}
           style={{ display: "inline-flex", alignItems: "center", gap: 4, background: "linear-gradient(90deg,#4ade80,#059669)", borderRadius: 20, padding: "2px 10px", marginBottom: 7, fontSize: 11, fontWeight: 800, color: "#052e16" }}>
-          🆕 ג׳סטה חדשה על המפה!
+          🆕 התנדבות חדשה על המפה!
         </motion.div>
       )}
 
       {/* Rating */}
-      {job.employerRating && (
+      {opp.orgRating && (
         <div style={{ display: "flex", alignItems: "center", gap: 3, marginBottom: 8 }}>
           {[1,2,3,4,5].map(s => (
             <Star key={s} size={10}
-              fill={s <= Math.round(job.employerRating) ? GOLD : "#e2e8f0"}
-              color={s <= Math.round(job.employerRating) ? GOLD : "#e2e8f0"} />
+              fill={s <= Math.round(opp.orgRating) ? GOLD : "#e2e8f0"}
+              color={s <= Math.round(opp.orgRating) ? GOLD : "#e2e8f0"} />
           ))}
-          <span style={{ fontSize: 11, color: MUTED, fontWeight: 600, marginRight: 3 }}>{job.employerRating}</span>
+          <span style={{ fontSize: 11, color: MUTED, fontWeight: 600, marginRight: 3 }}>{opp.orgRating}</span>
         </div>
       )}
 
       {/* Meta */}
-      <div style={{ display: "flex", alignItems: "center", gap: 14, marginBottom: 10 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 10, flexWrap: "wrap" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 12, color: MUTED, fontWeight: 500 }}>
-          <Clock size={12} color="#c4b5fd" strokeWidth={2} /> {job.time}
+          <Clock size={12} color="#c4b5fd" strokeWidth={2} /> {opp.time}
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 12, color: MUTED, fontWeight: 500 }}>
-          <MapPin size={12} color="#c4b5fd" strokeWidth={2} /> {job.dist}
+          <MapPin size={12} color="#c4b5fd" strokeWidth={2} /> {opp.dist}
+        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 12, color: left <= 2 ? "#e11d48" : MUTED, fontWeight: left <= 2 ? 700 : 500 }}>
+          <Users size={12} color={left <= 2 ? "#e11d48" : "#c4b5fd"} strokeWidth={2} /> {left === 0 ? "מלא" : `${left} מקומות`}
         </div>
       </div>
 
-      {/* Perks */}
-      {job.perks?.length > 0 && (
+      {/* Includes */}
+      {opp.includes?.length > 0 && (
         <div style={{ display: "flex", gap: 12, marginBottom: 4 }}>
-          {job.perks.slice(0, 2).map((p, i) => (
+          {opp.includes.slice(0, 2).map((p, i) => (
             <div key={i} style={{ display: "flex", alignItems: "center", gap: 3, fontSize: 11.5, color: "#64748b", fontWeight: 500 }}>
               <CheckCircle2 size={11} color="#a78bfa" strokeWidth={2.5} /> {p}
             </div>
@@ -399,7 +395,7 @@ function JobCard({ job, isActive, onJobSelect, onViewEmployer }) {
 }
 
 // ─── Draggable bottom sheet ───────────────────────────────────────────────────
-function BottomSheet({ filteredJobs, allCount, activePin, onJobSelect, cardRefs, onOpenProfile, onResetFilters, onRegisterSnap }) {
+function BottomSheet({ filteredOpps, allCount, activePin, onSelect, cardRefs, onOpenProfile, onResetFilters, onRegisterSnap }) {
   const y = useMotionValue(SNAP.PEEK);
 
   const snapTo = useCallback((target) => {
@@ -418,7 +414,7 @@ function BottomSheet({ filteredJobs, allCount, activePin, onJobSelect, cardRefs,
     snapTo(nearest);
   };
 
-  const isEmpty = filteredJobs.length === 0;
+  const isEmpty = filteredOpps.length === 0;
 
   return (
     <motion.div
@@ -444,7 +440,7 @@ function BottomSheet({ filteredJobs, allCount, activePin, onJobSelect, cardRefs,
 
       {/* Header */}
       <div style={{ padding: "6px 18px 10px", display: "flex", alignItems: "center", justifyContent: "space-between", flexShrink: 0 }}>
-        <div style={{ fontSize: 15, fontWeight: 800, color: SLATE }}>גיגים קרובים אליך</div>
+        <div style={{ fontSize: 15, fontWeight: 800, color: SLATE }}>התנדבויות קרובות אליך</div>
         <div style={{
           fontSize: 12, fontWeight: 700,
           color: isEmpty ? "#ef4444" : VIOLET,
@@ -452,7 +448,7 @@ function BottomSheet({ filteredJobs, allCount, activePin, onJobSelect, cardRefs,
           padding: "3px 10px", borderRadius: 20,
           transition: "background 0.3s, color 0.3s",
         }}>
-          {isEmpty ? "אין תוצאות" : `${filteredJobs.length} מתוך ${allCount}`}
+          {isEmpty ? "אין תוצאות" : `${filteredOpps.length} מתוך ${allCount}`}
         </div>
       </div>
 
@@ -466,18 +462,18 @@ function BottomSheet({ filteredJobs, allCount, activePin, onJobSelect, cardRefs,
           <EmptyState onReset={onResetFilters} />
         ) : (
           <AnimatePresence>
-            {filteredJobs.map((job) => (
-              <motion.div key={job.id} layout
-                initial={job.isNew ? { opacity: 0, y: -18, scale: 0.96 } : false}
+            {filteredOpps.map((opp) => (
+              <motion.div key={opp.id} layout
+                initial={opp.isNew ? { opacity: 0, y: -18, scale: 0.96 } : false}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 transition={{ type: "spring", stiffness: 320, damping: 28 }}
-                ref={(el) => { if (cardRefs) cardRefs.current[job.id] = el; }}
+                ref={(el) => { if (cardRefs) cardRefs.current[opp.id] = el; }}
               >
-                <JobCard
-                  job={job}
-                  isActive={activePin === job.id}
-                  onJobSelect={onJobSelect}
-                  onViewEmployer={() => onOpenProfile?.("employer", { name: job.employer })}
+                <OpportunityCard
+                  opp={opp}
+                  isActive={activePin === opp.id}
+                  onSelect={onSelect}
+                  onViewOrg={() => onOpenProfile?.("org", { business: opp.org, rating: opp.orgRating })}
                 />
               </motion.div>
             ))}
@@ -491,7 +487,7 @@ function BottomSheet({ filteredJobs, allCount, activePin, onJobSelect, cardRefs,
 // ─── Filter bar ───────────────────────────────────────────────────────────────
 const FILTER_DEFS = [
   { key: "radius",    label: (f) => `📍 ${f.radius} ק״מ`, isModified: (f) => f.radius < 50 },
-  { key: "minWage",   label: (f) => `💰 ₪${f.minWage}+`,  isModified: (f) => f.minWage > 40 },
+  { key: "cause",     label: (f) => f.cause ? `${causeById(f.cause).emoji} ${causeById(f.cause).label}` : "💜 כל התחומים", isModified: (f) => f.cause !== null },
   { key: "minRating", label: (f) => `⭐ ${f.minRating > 0 ? f.minRating + " כוכבים" : "כולם"}`, isModified: (f) => f.minRating > 0 },
 ];
 
@@ -527,7 +523,7 @@ function FiltersBar({ filters, setFilters }) {
             transition={{ type: "spring", stiffness: 360, damping: 30 }}
             style={{ ...PANEL_STYLE, marginTop: 8, position: "relative" }}>
             {openFilter === "radius"    && <RadiusPanel value={filters.radius}    onChange={(v) => updateFilter("radius", v)} />}
-            {openFilter === "minWage"   && <WagePanel   value={filters.minWage}   onChange={(v) => updateFilter("minWage", v)} />}
+            {openFilter === "cause"     && <CausePanel  value={filters.cause}     onChange={(v) => updateFilter("cause", v)} />}
             {openFilter === "minRating" && <RatingPanel value={filters.minRating} onChange={(v) => updateFilter("minRating", v)} />}
           </motion.div>
         )}
@@ -537,30 +533,30 @@ function FiltersBar({ filters, setFilters }) {
 }
 
 // ─── Main feed ────────────────────────────────────────────────────────────────
-export default function JestaJobsFeed({ jobs = INITIAL_JOBS, onJobSelect, onApply, onOpenSidebar, onOpenProfile }) {
-  const [activePin, setActivePin] = useState(jobs[0]?.id ?? 1);
+export default function JestaOpportunitiesFeed({ opps = INITIAL_OPPORTUNITIES, onSelect, onOpenSidebar, onOpenProfile }) {
+  const [activePin, setActivePin] = useState(opps[0]?.id ?? 1);
   const [filters, setFilters]     = useState(FILTER_DEFAULTS);
   const cardRefs                  = useRef({});
   const snapSheetToPeekRef        = useRef(null);
 
-  const filteredJobs = useMemo(() => {
+  const filteredOpps = useMemo(() => {
     const kw = filters.keyword.toLowerCase().trim();
-    return jobs.filter((job) => {
-      if (kw && !job.title.toLowerCase().includes(kw) && !job.employer.toLowerCase().includes(kw)) return false;
-      if (haversine(USER_LAT, USER_LNG, job.lat, job.lng) > filters.radius) return false;
-      if (job.payRaw < filters.minWage) return false;
-      if ((job.employerRating ?? 5) < filters.minRating) return false;
+    return opps.filter((opp) => {
+      if (kw && !opp.title.toLowerCase().includes(kw) && !opp.org.toLowerCase().includes(kw)) return false;
+      if (haversine(USER_LAT, USER_LNG, opp.lat, opp.lng) > filters.radius) return false;
+      if (filters.cause && opp.cause !== filters.cause) return false;
+      if ((opp.orgRating ?? 5) < filters.minRating) return false;
       return true;
     });
-  }, [jobs, filters]);
+  }, [opps, filters]);
 
-  const visibleJobIds = useMemo(() => new Set(filteredJobs.map((j) => j.id)), [filteredJobs]);
+  const visibleIds = useMemo(() => new Set(filteredOpps.map((j) => j.id)), [filteredOpps]);
 
   // Pin tap → navigate to details (same as card tap)
-  const handlePinClick = useCallback((job) => {
-    setActivePin(job.id);
-    onJobSelect(job);
-  }, [onJobSelect]);
+  const handlePinClick = useCallback((opp) => {
+    setActivePin(opp.id);
+    onSelect(opp);
+  }, [onSelect]);
 
   return (
     <div
@@ -570,7 +566,7 @@ export default function JestaJobsFeed({ jobs = INITIAL_JOBS, onJobSelect, onAppl
         position: "relative", width: "100%", height: "100%", overflow: "hidden",
       }}
     >
-      <LiveMap jobs={jobs} activePin={activePin} onPinClick={handlePinClick} visibleJobIds={visibleJobIds} />
+      <LiveMap opps={opps} activePin={activePin} onPinClick={handlePinClick} visibleIds={visibleIds} />
 
       {/* Floating header — glassmorphism over map */}
       <div
@@ -583,7 +579,7 @@ export default function JestaJobsFeed({ jobs = INITIAL_JOBS, onJobSelect, onAppl
       >
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 10, pointerEvents: "auto" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
-            <span style={{ fontSize: 26, fontWeight: 900, color: "#fff", letterSpacing: -0.5, textShadow: "0 2px 16px rgba(124,58,237,0.8)" }}>גסטה</span>
+            <span style={{ fontSize: 26, fontWeight: 900, color: "#fff", letterSpacing: -0.5, textShadow: "0 2px 16px rgba(124,58,237,0.8)" }}>{BRAND.name}</span>
             <Zap size={16} fill="#facc15" color="#facc15" />
           </div>
           <div style={{ position: "relative" }}>
@@ -606,7 +602,7 @@ export default function JestaJobsFeed({ jobs = INITIAL_JOBS, onJobSelect, onAppl
             <input
               type="text" value={filters.keyword}
               onChange={(e) => setFilters((f) => ({ ...f, keyword: e.target.value }))}
-              placeholder="חפש עבודה או מעסיק..." dir="rtl"
+              placeholder="חפשו התנדבות או ארגון..." dir="rtl"
               style={{ flex: 1, background: "transparent", border: "none", outline: "none", fontSize: 13.5, color: "#fff", fontWeight: 400, fontFamily: "inherit", letterSpacing: 0.1, caretColor: "#a78bfa" }}
             />
             {filters.keyword && (
@@ -624,10 +620,10 @@ export default function JestaJobsFeed({ jobs = INITIAL_JOBS, onJobSelect, onAppl
       </div>
 
       <BottomSheet
-        filteredJobs={filteredJobs}
-        allCount={jobs.length}
+        filteredOpps={filteredOpps}
+        allCount={opps.length}
         activePin={activePin}
-        onJobSelect={onJobSelect}
+        onSelect={onSelect}
         cardRefs={cardRefs}
         onOpenProfile={onOpenProfile}
         onResetFilters={() => setFilters(FILTER_DEFAULTS)}

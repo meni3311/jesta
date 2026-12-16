@@ -5,7 +5,7 @@
  *   isOpen      boolean
  *   onClose     fn
  *   onOpenChat  fn(contract, viewerRole)
- *   viewerRole  "worker" | "employer"
+ *   viewerRole  "volunteer" | "org"
  */
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -20,58 +20,58 @@ const VIOLET = "#7c3aed";
 const CONVERSATIONS = [
   {
     id: "c-1",
-    workerName:    "יובל כהן",
-    workerEmoji:   "🧑",
-    employerName:  "סינמה סיטי",
-    employerEmoji: "🍿",
-    jobTitle:      "סינמה סיטי - עוזר בדוכן פופקורן",
-    status:        "approved",
-    lastMsg:       "מגיע ב-15:50!",
-    lastTime:      "15:46",
-    unread:        2,
+    volunteerName:  "יובל כהן",
+    volunteerEmoji: "🧑",
+    orgName:        "מקלט החיות השכונתי",
+    orgEmoji:       "🐾",
+    title:          "מקלט החיות - טיול ומשחק עם כלבים",
+    status:         "approved",
+    lastMsg:        "מגיע ב-15:50!",
+    lastTime:       "15:46",
+    unread:         2,
   },
   {
     id: "c-2",
-    workerName:    "תמר לוי",
-    workerEmoji:   "👩",
-    employerName:  "מגה ספורט",
-    employerEmoji: "🏃",
-    jobTitle:      "מגה ספורט - מוכר/ת בחנות",
-    status:        "finished",
-    lastMsg:       "תודה על העבודה הנהדרת! 🙏",
-    lastTime:      "אתמול",
-    unread:        0,
+    volunteerName:  "תמר לוי",
+    volunteerEmoji: "👩",
+    orgName:        "בנק המזון הקהילתי",
+    orgEmoji:       "🥫",
+    title:          "בנק המזון - אריזת סלי מזון",
+    status:         "finished",
+    lastMsg:        "תודה רבה על העזרה! 🙏",
+    lastTime:       "אתמול",
+    unread:         0,
   },
   {
     id: "c-3",
-    workerName:    "אריאל גולן",
-    workerEmoji:   "👦",
-    employerName:  "קפה גרג",
-    employerEmoji: "☕",
-    jobTitle:      "קפה גרג - עוזר ברסטוראן",
-    status:        "approved",
-    lastMsg:       "האם יש חניה בסביבה?",
-    lastTime:      "14:22",
-    unread:        1,
+    volunteerName:  "אריאל גולן",
+    volunteerEmoji: "👦",
+    orgName:        "בית האבות נווה שלום",
+    orgEmoji:       "👵",
+    title:          "נווה שלום - ערב משחקים ושירה",
+    status:         "approved",
+    lastMsg:        "אפשר להביא גיטרה?",
+    lastTime:       "14:22",
+    unread:         1,
   },
   {
     id: "c-4",
-    workerName:    "נועה שמיר",
-    workerEmoji:   "👧",
-    employerName:  "זארה",
-    employerEmoji: "👗",
-    jobTitle:      "זארה - קיפול ומיון בגדים",
-    status:        "finished",
-    lastMsg:       "אוקיי, נדבר לפני המשמרת הבאה.",
-    lastTime:      "לפני 3 ימים",
-    unread:        0,
+    volunteerName:  "נועה שמיר",
+    volunteerEmoji: "👧",
+    orgName:        "הגינה הקהילתית פלורנטין",
+    orgEmoji:       "🌱",
+    title:          "הגינה הקהילתית - שתילה וטיפוח",
+    status:         "finished",
+    lastMsg:        "נתראה בשבת הבאה!",
+    lastTime:       "לפני 3 ימים",
+    unread:         0,
   },
 ];
 
 function ConvoRow({ convo, viewerRole, onOpenChat }) {
   const locked   = convo.status !== "approved";
-  const avatar   = viewerRole === "worker" ? convo.employerEmoji : convo.workerEmoji;
-  const name     = viewerRole === "worker" ? convo.employerName  : convo.workerName;
+  const avatar   = viewerRole === "volunteer" ? convo.orgEmoji : convo.volunteerEmoji;
+  const name     = viewerRole === "volunteer" ? convo.orgName  : convo.volunteerName;
 
   return (
     <motion.div
@@ -129,7 +129,7 @@ function ConvoRow({ convo, viewerRole, onOpenChat }) {
           fontWeight: convo.unread > 0 ? 600 : 400,
           whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
         }}>
-          {convo.jobTitle}
+          {convo.title}
         </div>
         <div style={{
           fontSize: 11.5, color: MUTED, marginTop: 2,
@@ -148,7 +148,7 @@ function ConvoRow({ convo, viewerRole, onOpenChat }) {
   );
 }
 
-export default function JestaChatInbox({ isOpen, onClose, onOpenChat, viewerRole = "worker" }) {
+export default function JestaChatInbox({ isOpen, onClose, onOpenChat, viewerRole = "volunteer" }) {
   const totalUnread = CONVERSATIONS.reduce((s, c) => s + c.unread, 0);
   const active  = CONVERSATIONS.filter(c => c.status === "approved");
   const past    = CONVERSATIONS.filter(c => c.status !== "approved");

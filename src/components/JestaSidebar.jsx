@@ -1,12 +1,13 @@
 /**
- * JestaSidebar — Premium RTL navigation drawer with Employer/Worker mode switch
+ * JestaSidebar — RTL navigation drawer with Volunteer / Organization mode switch
  */
 import { useState } from "react";
 import { motion, AnimatePresence, LayoutGroup } from "framer-motion";
 import {
-  X, CalendarDays, Wallet, UserCog, MessageSquare,
-  ChevronLeft, Briefcase, Zap, BarChart3, PlusCircle, Receipt,
+  X, CalendarDays, Award, UserCog, MessageSquare,
+  ChevronLeft, HandHeart, BarChart3, PlusCircle, FileText,
 } from "lucide-react";
+import { BRAND } from "../config/platform";
 
 // ─── Tokens (light mode) ──────────────────────────────────────────────────────
 const SURFACE  = "#ffffff";
@@ -26,7 +27,7 @@ function LevelBar({ pct = 72 }) {
   return (
     <div style={{ marginTop: 10 }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 5 }}>
-        <span style={{ fontSize: 11.5, fontWeight: 800, color: GOLD }}>🏆 ג׳סטר זהב</span>
+        <span style={{ fontSize: 11.5, fontWeight: 800, color: GOLD }}>🏆 מתנדב/ת זהב</span>
         <span style={{ fontSize: 10.5, color: MUTED, fontWeight: 500 }}>{pct}%</span>
       </div>
       <div style={{ height: 6, borderRadius: 3, background: "#f1f5f9", overflow: "hidden" }}>
@@ -37,7 +38,7 @@ function LevelBar({ pct = 72 }) {
           style={{ height: "100%", borderRadius: 3, background: "linear-gradient(90deg,#a78bfa,#fbbf24)" }}
         />
       </div>
-      <div style={{ fontSize: 10.5, color: MUTED, fontWeight: 500, marginTop: 5 }}>עוד 2 משמרות לג׳סטר מאסטר ⚡</div>
+      <div style={{ fontSize: 10.5, color: MUTED, fontWeight: 500, marginTop: 5 }}>עוד 12 שעות לרמת יהלום 💎</div>
     </div>
   );
 }
@@ -67,19 +68,19 @@ function NavItem({ icon: Icon, label, sub, badge, accentColor, onClick = () => {
   );
 }
 
-function ModeToggle({ isEmployer, onToggle }) {
+function ModeToggle({ isOrg, onToggle }) {
   return (
     <LayoutGroup id="sidebar-mode">
       <div style={{ display: "flex", background: "#f1f5f9", borderRadius: 50, padding: 4, border: "1px solid #e2e8f0", margin: "0 0 6px" }}>
         {[
-          { key: false, label: "עובד ⚡" },
-          { key: true,  label: "מעסיק 💼" },
+          { key: false, label: "מתנדב/ת 🙋" },
+          { key: true,  label: "ארגון 🏢" },
         ].map(({ key, label }) => (
           <button key={String(key)} onClick={() => onToggle(key)}
-            style={{ flex: 1, padding: "8px 6px", borderRadius: 50, border: "none", background: "transparent", cursor: "pointer", fontFamily: "inherit", fontSize: 12.5, fontWeight: 700, color: isEmployer === key ? "#fff" : MUTED, position: "relative", zIndex: 1, transition: "color 0.2s" }}>
-            {isEmployer === key && (
+            style={{ flex: 1, padding: "8px 6px", borderRadius: 50, border: "none", background: "transparent", cursor: "pointer", fontFamily: "inherit", fontSize: 12.5, fontWeight: 700, color: isOrg === key ? "#fff" : MUTED, position: "relative", zIndex: 1, transition: "color 0.2s" }}>
+            {isOrg === key && (
               <motion.div layoutId="mode-pill"
-                style={{ position: "absolute", inset: 0, borderRadius: 50, zIndex: -1, background: isEmployer ? "linear-gradient(135deg,#d97706,#92400e)" : "linear-gradient(135deg,#9333ea,#ec4899)", boxShadow: isEmployer ? "0 4px 14px rgba(217,119,6,0.35)" : "0 4px 14px rgba(147,51,234,0.35)" }}
+                style={{ position: "absolute", inset: 0, borderRadius: 50, zIndex: -1, background: isOrg ? "linear-gradient(135deg,#d97706,#92400e)" : "linear-gradient(135deg,#9333ea,#ec4899)", boxShadow: isOrg ? "0 4px 14px rgba(217,119,6,0.35)" : "0 4px 14px rgba(147,51,234,0.35)" }}
                 transition={{ type: "spring", stiffness: 400, damping: 30 }}
               />
             )}
@@ -91,28 +92,28 @@ function ModeToggle({ isEmployer, onToggle }) {
   );
 }
 
-function WorkerNav({ onGoToSchedule }) {
+function VolunteerNav({ onGoToSchedule }) {
   return (
-    <motion.div key="worker-nav" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.22 }}>
-      <NavItem icon={CalendarDays} label="לוח המשמרות שלי" sub="2 משמרות השבוע" badge="2" onClick={onGoToSchedule} />
-      <NavItem icon={Wallet}       label="היסטוריית עבודות וארנק" sub="₪1,240 נצברו עד כה" />
-      <NavItem icon={UserCog}      label="הגדרות פרופיל ואימות" sub="עדכן תמונה ופרטים" />
+    <motion.div key="volunteer-nav" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} transition={{ duration: 0.22 }}>
+      <NavItem icon={CalendarDays} label="ההתנדבויות שלי" sub="2 התנדבויות השבוע" badge="2" onClick={onGoToSchedule} />
+      <NavItem icon={Award}        label="שעות ואישורי התנדבות" sub="38 שעות נצברו עד כה" />
+      <NavItem icon={UserCog}      label="הגדרות פרופיל ואימות" sub="עדכון תמונה ופרטים" />
     </motion.div>
   );
 }
 
-function EmployerNav({ onGoToDashboard, onOpenCreate }) {
+function OrgNav({ onGoToDashboard, onOpenCreate }) {
   return (
-    <motion.div key="employer-nav" initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 20 }} transition={{ duration: 0.22 }}>
-      <NavItem icon={BarChart3}  label="דאשבורד וסטטיסטיקות" sub="3 ג׳סטות פעילות כעת"  accentColor="#d97706" onClick={onGoToDashboard} />
-      <NavItem icon={PlusCircle} label='פרסם ג׳סטה חדשה'   sub="הוסף משרה חדשה למפה"   accentColor="#059669" onClick={onOpenCreate} />
-      <NavItem icon={Receipt}    label="היסטוריית תשלומים"  sub="₪2,400 שולמו החודש"    accentColor="#0369a1" />
+    <motion.div key="org-nav" initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 20 }} transition={{ duration: 0.22 }}>
+      <NavItem icon={BarChart3}  label="דאשבורד וסטטיסטיקות" sub="2 התנדבויות פעילות כעת" accentColor="#d97706" onClick={onGoToDashboard} />
+      <NavItem icon={PlusCircle} label="פרסום התנדבות חדשה"  sub="הוספת התנדבות למפה"      accentColor="#059669" onClick={onOpenCreate} />
+      <NavItem icon={FileText}   label="דוחות שעות ואישורים" sub="312 שעות נתרמו החודש"   accentColor="#0369a1" />
     </motion.div>
   );
 }
 
-export default function JestaSidebar({ isOpen, onClose, onGoToSchedule, onOpenCreateModal, onGoToEmployerDashboard, onOpenProfile }) {
-  const [isEmployer, setIsEmployer] = useState(false);
+export default function JestaSidebar({ isOpen, onClose, onGoToSchedule, onOpenCreateModal, onGoToOrgDashboard, onOpenProfile }) {
+  const [isOrg, setIsOrg] = useState(false);
 
   return (
     <AnimatePresence>
@@ -128,7 +129,7 @@ export default function JestaSidebar({ isOpen, onClose, onGoToSchedule, onOpenCr
             transition={{ type: "spring", stiffness: 340, damping: 34 }}
             style={{ position: "absolute", top: 0, right: 0, bottom: 0, width: "83%", zIndex: 5001, background: SURFACE, borderLeft: `1px solid ${BORDER}`, borderRadius: "0 0 0 28px", display: "flex", flexDirection: "column", overflow: "hidden", fontFamily: "'Heebo','Segoe UI',system-ui,sans-serif", boxShadow: "-12px 0 48px rgba(109,40,217,0.12)" }}
           >
-            <div style={{ position: "absolute", top: -40, right: -40, width: 200, height: 200, borderRadius: "50%", background: isEmployer ? "radial-gradient(circle,rgba(217,119,6,0.08) 0%,transparent 70%)" : "radial-gradient(circle,rgba(147,51,234,0.10) 0%,transparent 70%)", pointerEvents: "none", transition: "background 0.5s" }} />
+            <div style={{ position: "absolute", top: -40, right: -40, width: 200, height: 200, borderRadius: "50%", background: isOrg ? "radial-gradient(circle,rgba(217,119,6,0.08) 0%,transparent 70%)" : "radial-gradient(circle,rgba(147,51,234,0.10) 0%,transparent 70%)", pointerEvents: "none", transition: "background 0.5s" }} />
 
             <div style={{ padding: "52px 20px 16px", position: "relative" }}>
               <motion.button whileTap={{ scale: 0.88 }} onClick={onClose}
@@ -139,46 +140,46 @@ export default function JestaSidebar({ isOpen, onClose, onGoToSchedule, onOpenCr
               <div style={{ display: "flex", alignItems: "flex-start", gap: 14, marginBottom: 4 }}>
                 <div style={{ position: "relative", flexShrink: 0 }}>
                   <motion.div animate={{ scale: [1, 1.06, 1], opacity: [0.5, 0.2, 0.5] }} transition={{ duration: 2.8, repeat: Infinity, ease: "easeInOut" }}
-                    style={{ position: "absolute", inset: -4, borderRadius: "50%", border: `2px solid ${isEmployer ? "rgba(217,119,6,0.4)" : "rgba(147,51,234,0.4)"}`, transition: "border-color 0.4s" }} />
-                  <motion.div whileTap={{ scale: 0.92 }} onClick={() => onOpenProfile?.(isEmployer ? "employer" : "worker")}
-                    style={{ width: 64, height: 64, borderRadius: "50%", background: isEmployer ? "linear-gradient(135deg,#fbbf24,#d97706)" : "linear-gradient(135deg,#a78bfa,#7c3aed)", border: `2.5px solid ${isEmployer ? "#fbbf24" : VIOLET}`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 28, boxShadow: `0 4px 20px ${isEmployer ? "rgba(217,119,6,0.25)" : "rgba(124,58,237,0.25)"}`, cursor: "pointer" }}>
-                    {isEmployer ? "👨‍💼" : "🧑"}
+                    style={{ position: "absolute", inset: -4, borderRadius: "50%", border: `2px solid ${isOrg ? "rgba(217,119,6,0.4)" : "rgba(147,51,234,0.4)"}`, transition: "border-color 0.4s" }} />
+                  <motion.div whileTap={{ scale: 0.92 }} onClick={() => onOpenProfile?.(isOrg ? "org" : "volunteer")}
+                    style={{ width: 64, height: 64, borderRadius: "50%", background: isOrg ? "linear-gradient(135deg,#fbbf24,#d97706)" : "linear-gradient(135deg,#a78bfa,#7c3aed)", border: `2.5px solid ${isOrg ? "#fbbf24" : VIOLET}`, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 28, boxShadow: `0 4px 20px ${isOrg ? "rgba(217,119,6,0.25)" : "rgba(124,58,237,0.25)"}`, cursor: "pointer" }}>
+                    {isOrg ? "🐾" : "🧑"}
                   </motion.div>
                   <div style={{ position: "absolute", bottom: 2, left: 2, width: 12, height: 12, borderRadius: "50%", background: "#4ade80", border: "2px solid #fff" }} />
                 </div>
                 <div style={{ flex: 1, paddingTop: 4 }}>
-                  <div style={{ fontSize: 17, fontWeight: 900, color: SLATE, lineHeight: 1.25, marginBottom: 4 }}>{isEmployer ? "אורן פרידמן" : "יובל כהן"}</div>
+                  <div style={{ fontSize: 17, fontWeight: 900, color: SLATE, lineHeight: 1.25, marginBottom: 4 }}>{isOrg ? "דנה לוי" : "יובל כהן"}</div>
                   <div style={{ display: "inline-flex", alignItems: "center", gap: 5, background: GOLD_LT, border: "1px solid #fde68a", borderRadius: 20, padding: "3px 10px" }}>
-                    <span style={{ fontSize: 12, fontWeight: 800, color: GOLD }}>{isEmployer ? "💼 מעסיק מוודא" : "4.9 ⭐"}</span>
-                    <span style={{ fontSize: 11, color: "#92400e", fontWeight: 500, opacity: 0.7 }}>{isEmployer ? "סינמה סיטי" : "24 ג׳סטות"}</span>
+                    <span style={{ fontSize: 12, fontWeight: 800, color: GOLD }}>{isOrg ? "🏢 ארגון מאומת" : "4.9 ⭐"}</span>
+                    <span style={{ fontSize: 11, color: "#92400e", fontWeight: 500, opacity: 0.7 }}>{isOrg ? "מקלט החיות השכונתי" : "38 שעות"}</span>
                   </div>
                 </div>
               </div>
-              {!isEmployer && <LevelBar pct={72} />}
+              {!isOrg && <LevelBar pct={72} />}
             </div>
 
             <Divider />
             <div style={{ padding: "4px 14px 6px" }}>
-              <ModeToggle isEmployer={isEmployer} onToggle={setIsEmployer} />
+              <ModeToggle isOrg={isOrg} onToggle={setIsOrg} />
             </div>
             <Divider />
 
             <div style={{ padding: "4px 10px", flex: 1, overflowY: "auto" }}>
               <AnimatePresence mode="wait">
-                {isEmployer
-                  ? <EmployerNav key="employer" onGoToDashboard={() => { onGoToEmployerDashboard?.(); onClose(); }} onOpenCreate={() => { onOpenCreateModal?.(); onClose(); }} />
-                  : <WorkerNav   key="worker"   onGoToSchedule={() => { onGoToSchedule?.(); onClose(); }} />
+                {isOrg
+                  ? <OrgNav key="org" onGoToDashboard={() => { onGoToOrgDashboard?.(); onClose(); }} onOpenCreate={() => { onOpenCreateModal?.(); onClose(); }} />
+                  : <VolunteerNav key="volunteer"   onGoToSchedule={() => { onGoToSchedule?.(); onClose(); }} />
                 }
               </AnimatePresence>
               <Divider />
               <div style={{ padding: "10px 4px 6px" }}>
                 <motion.button whileHover={{ scale: 1.015 }} whileTap={{ scale: 0.97 }}
-                  onClick={() => { if (isEmployer) { onGoToEmployerDashboard?.(); } else { onOpenCreateModal?.(); } onClose(); }}
-                  style={{ width: "100%", padding: "15px 20px", borderRadius: 50, border: "none", background: isEmployer ? "linear-gradient(135deg,#d97706 0%,#92400e 100%)" : "linear-gradient(135deg,#9333ea 0%,#ec4899 100%)", color: "#fff", fontSize: 14.5, fontWeight: 900, cursor: "pointer", fontFamily: "inherit", letterSpacing: 0.1, boxShadow: isEmployer ? "0 6px 24px rgba(217,119,6,0.35)" : "0 6px 24px rgba(147,51,234,0.35)", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, position: "relative", overflow: "hidden", transition: "background 0.35s, box-shadow 0.35s" }}>
+                  onClick={() => { if (isOrg) { onGoToOrgDashboard?.(); } else { onOpenCreateModal?.(); } onClose(); }}
+                  style={{ width: "100%", padding: "15px 20px", borderRadius: 50, border: "none", background: isOrg ? "linear-gradient(135deg,#d97706 0%,#92400e 100%)" : "linear-gradient(135deg,#9333ea 0%,#ec4899 100%)", color: "#fff", fontSize: 14.5, fontWeight: 900, cursor: "pointer", fontFamily: "inherit", letterSpacing: 0.1, boxShadow: isOrg ? "0 6px 24px rgba(217,119,6,0.35)" : "0 6px 24px rgba(147,51,234,0.35)", display: "flex", alignItems: "center", justifyContent: "center", gap: 8, position: "relative", overflow: "hidden", transition: "background 0.35s, box-shadow 0.35s" }}>
                   <motion.div animate={{ x: ["-120%","220%"] }} transition={{ duration: 2.4, repeat: Infinity, repeatDelay: 1.8, ease: "easeInOut" }}
                     style={{ position: "absolute", top: 0, left: 0, width: "45%", height: "100%", background: "linear-gradient(90deg,transparent,rgba(255,255,255,0.14),transparent)", pointerEvents: "none" }} />
-                  <Briefcase size={16} color="rgba(255,255,255,0.9)" strokeWidth={2} />
-                  <span>{isEmployer ? "דאשבורד מעסיק 📊" : "צריך עובד? פרסם ג׳סטה 💼"}</span>
+                  <HandHeart size={16} color="rgba(255,255,255,0.9)" strokeWidth={2} />
+                  <span>{isOrg ? "דאשבורד ארגון 📊" : "מנהלים ארגון? פרסמו התנדבות 🤝"}</span>
                 </motion.button>
               </div>
             </div>
@@ -195,7 +196,7 @@ export default function JestaSidebar({ isOpen, onClose, onGoToSchedule, onOpenCr
                 </div>
               </motion.button>
               <div style={{ textAlign: "left", marginTop: 8 }}>
-                <span style={{ fontSize: 10, color: "#cbd5e1", fontWeight: 500 }}>Jesta v1.0.0</span>
+                <span style={{ fontSize: 10, color: "#cbd5e1", fontWeight: 500 }}>Jesta {BRAND.version}</span>
               </div>
             </div>
           </motion.div>

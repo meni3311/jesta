@@ -6,37 +6,34 @@ const MUTED  = "#64748b";
 const VIOLET = "#7c3aed";
 const GOLD   = "#d97706";
 
-const SHIFTS = [
+// Mock: the volunteer's upcoming sign-ups. "v-1" is the one the org can approve
+// from the org dashboard, so the two screens stay in sync in the demo.
+const SIGNUPS = [
   {
-    id: "w-1",
-    employer: "סינמה סיטי",
-    title: "עוזר בדוכן פופקורן",
+    id: "v-1",
+    org: "מקלט החיות השכונתי",
+    title: "טיול ומשחק עם כלבים",
     date: "היום",
-    time: "16:00-22:00",
-    pay: "55",
-    payRaw: 55,
-    hours: 6,
-    dist: "700 מטר",
-    emoji: "🍿",
-    color: "#7c3aed",
+    time: "16:00-19:00",
+    hours: 3,
+    dist: "1.2 ק\"מ",
+    emoji: "🐾",
+    color: "#d97706",
   },
   {
-    id: "w-2",
-    employer: "משפחת כהן",
-    title: "דוגווקר",
+    id: "v-2",
+    org: "בית האבות נווה שלום",
+    title: "ערב משחקים ושירה",
     date: "מחר",
-    time: "08:00-10:00",
-    pay: "70",
-    payRaw: 70,
+    time: "17:00-19:00",
     hours: 2,
-    dist: "1.2 ק\"מ",
-    emoji: "🐕",
-    color: "#059669",
+    dist: "700 מטר",
+    emoji: "👵",
+    color: "#db2777",
   },
 ];
 
-function ShiftCard({ shift, isApproved, onApprove, onOpenChat }) {
-  const total = shift.payRaw * shift.hours;
+function SignupCard({ signup, isApproved, onApprove, onOpenChat }) {
   return (
     <motion.div
       initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
@@ -46,47 +43,46 @@ function ShiftCard({ shift, isApproved, onApprove, onOpenChat }) {
 
       <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 12 }}>
         <div style={{ width: 48, height: 48, borderRadius: 14,
-          background: shift.color + "18",
+          background: signup.color + "18",
           display: "flex", alignItems: "center", justifyContent: "center",
           fontSize: 22, flexShrink: 0 }}>
-          {shift.emoji}
+          {signup.emoji}
         </div>
         <div style={{ flex: 1 }}>
-          <div style={{ fontSize: 15, fontWeight: 800, color: SLATE }}>{shift.title}</div>
+          <div style={{ fontSize: 15, fontWeight: 800, color: SLATE }}>{signup.title}</div>
           <div style={{ fontSize: 12, color: VIOLET, fontWeight: 700, marginTop: 2 }}>
-            {shift.employer}
+            {signup.org}
           </div>
         </div>
         <div style={{ textAlign: "left" }}>
           <div style={{ fontSize: 16, fontWeight: 900, color: "#5b21b6" }}>
-            {"₪"}{shift.pay}
+            +{signup.hours}
           </div>
-          <div style={{ fontSize: 10.5, color: MUTED, fontWeight: 500 }}>לשעה</div>
+          <div style={{ fontSize: 10.5, color: MUTED, fontWeight: 500 }}>שעות</div>
         </div>
       </div>
 
       <div style={{ display: "flex", gap: 16, marginBottom: 12 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 4,
           fontSize: 12, color: MUTED, fontWeight: 500 }}>
-          <Calendar size={12} color="#c4b5fd" strokeWidth={2} /> {shift.date}
+          <Calendar size={12} color="#c4b5fd" strokeWidth={2} /> {signup.date}
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 4,
           fontSize: 12, color: MUTED, fontWeight: 500 }}>
-          <Clock size={12} color="#c4b5fd" strokeWidth={2} /> {shift.time}
+          <Clock size={12} color="#c4b5fd" strokeWidth={2} /> {signup.time}
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 4,
           fontSize: 12, color: MUTED, fontWeight: 500 }}>
-          <MapPin size={12} color="#c4b5fd" strokeWidth={2} /> {shift.dist}
+          <MapPin size={12} color="#c4b5fd" strokeWidth={2} /> {signup.dist}
         </div>
       </div>
 
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between",
         paddingTop: 10, borderTop: "1px solid #f1f0fb" }}>
         <div style={{ fontSize: 12, color: MUTED, fontWeight: 500 }}>
-          {"סה״כ למשמרת: "}
-          <span style={{ fontWeight: 800, color: SLATE }}>{"₪"}{total}</span>
+          {isApproved ? "ההגעה אושרה" : "ממתין לאישור הגעה"}
         </div>
-        {shift.id === "w-1" && (
+        {signup.id === "v-1" && (
           isApproved ? (
             <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 4,
@@ -97,12 +93,12 @@ function ShiftCard({ shift, isApproved, onApprove, onOpenChat }) {
               </div>
               <motion.button whileTap={{ scale: 0.9 }}
                 onClick={() => onOpenChat?.({
-                  workerId:      shift.id,
-                  workerName:    "יובל כהן",
-                  workerEmoji:   "🧑",
-                  employerName:  shift.employer,
-                  employerEmoji: shift.emoji,
-                  jobTitle:      shift.employer + " - " + shift.title,
+                  volunteerId:    signup.id,
+                  volunteerName:  "יובל כהן",
+                  volunteerEmoji: "🧑",
+                  orgName:        signup.org,
+                  orgEmoji:       signup.emoji,
+                  title:          signup.org + " - " + signup.title,
                   status:        "approved",
                 })}
                 style={{ width: 34, height: 34, borderRadius: "50%", background: "#ede9fe",
@@ -142,8 +138,8 @@ export default function JestaSchedule({ onBack, isApproved, onLocalApprove, onOp
             <ArrowRight size={18} color={SLATE} strokeWidth={2.5} />
           </motion.button>
           <div>
-            <div style={{ fontSize: 20, fontWeight: 900, color: SLATE }}>המשמרות שלי ⚡</div>
-            <div style={{ fontSize: 13, color: MUTED, fontWeight: 500 }}>2 משמרות השבוע</div>
+            <div style={{ fontSize: 20, fontWeight: 900, color: SLATE }}>ההתנדבויות שלי 💜</div>
+            <div style={{ fontSize: 13, color: MUTED, fontWeight: 500 }}>2 התנדבויות השבוע</div>
           </div>
         </div>
       </div>
@@ -152,8 +148,8 @@ export default function JestaSchedule({ onBack, isApproved, onLocalApprove, onOp
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr",
         background: "#fff", borderBottom: "1px solid #ede9fe", flexShrink: 0 }}>
         {[
-          { label: "השבוע", value: "2", sub: "משמרות" },
-          { label: "הרוויח", value: "470", sub: "השבוע" },
+          { label: "התנדבויות", value: "2", sub: "השבוע" },
+          { label: "שעות", value: "38", sub: "שנצברו" },
           { label: "דירוג", value: "4.9 ⭐", sub: "ממוצע" },
         ].map((s, i) => (
           <div key={i} style={{ padding: "12px 8px", textAlign: "center",
@@ -166,16 +162,16 @@ export default function JestaSchedule({ onBack, isApproved, onLocalApprove, onOp
         ))}
       </div>
 
-      {/* Shifts list */}
+      {/* Signups list */}
       <div style={{ flex: 1, overflowY: "auto", padding: "16px 14px 24px" }}>
         <div style={{ fontSize: 13, fontWeight: 700, color: MUTED, marginBottom: 10,
           textTransform: "uppercase", letterSpacing: 0.5 }}>
           קרובות
         </div>
-        {SHIFTS.map((shift) => (
-          <ShiftCard key={shift.id} shift={shift}
-            isApproved={shift.id === "w-1" ? isApproved : false}
-            onApprove={shift.id === "w-1" ? onLocalApprove : undefined}
+        {SIGNUPS.map((signup) => (
+          <SignupCard key={signup.id} signup={signup}
+            isApproved={signup.id === "v-1" ? isApproved : false}
+            onApprove={signup.id === "v-1" ? onLocalApprove : undefined}
             onOpenChat={onOpenChat} />
         ))}
 
@@ -184,7 +180,7 @@ export default function JestaSchedule({ onBack, isApproved, onLocalApprove, onOp
           padding: "16px", marginTop: 8 }}>
           <div style={{ display: "flex", justifyContent: "space-between",
             alignItems: "center", marginBottom: 8 }}>
-            <span style={{ fontSize: 13, fontWeight: 800, color: GOLD }}>🏆 ג׳סטר זהב</span>
+            <span style={{ fontSize: 13, fontWeight: 800, color: GOLD }}>🏆 מתנדב/ת זהב</span>
             <span style={{ fontSize: 12, color: MUTED }}>72%</span>
           </div>
           <div style={{ height: 8, borderRadius: 4, background: "#f1f5f9", overflow: "hidden" }}>
@@ -194,7 +190,7 @@ export default function JestaSchedule({ onBack, isApproved, onLocalApprove, onOp
                 background: "linear-gradient(90deg,#a78bfa,#fbbf24)" }} />
           </div>
           <div style={{ fontSize: 11, color: MUTED, marginTop: 6 }}>
-            עוד 2 משמרות לג׳סטר מאסטר ⚡
+            עוד 12 שעות לרמת מתנדב/ת יהלום 💎
           </div>
         </div>
       </div>
