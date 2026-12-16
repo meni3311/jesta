@@ -1,23 +1,25 @@
 import { motion } from "framer-motion";
-import { ArrowRight, CheckCircle2, PlusCircle, BarChart3, Clock, Star, Users, MessageCircle } from "lucide-react";
+import { ArrowRight, CheckCircle2, PlusCircle, BarChart3, Clock, Star, Users, MessageCircle, HeartHandshake } from "lucide-react";
 
 const SLATE  = "#0f172a";
 const MUTED  = "#64748b";
 const VIOLET = "#7c3aed";
 const GOLD   = "#d97706";
 
-const APPLICANTS = [
-  { id: "w-1", name: "יובל כהן",   role: "עוזר בדוכן פופקורן", rating: 4.9, emoji: "🧑", badge: "מומלץ" },
-  { id: "w-2", name: "תמר לוי",    role: "עוזר בדוכן פופקורן", rating: 4.7, emoji: "👩", badge: null },
-  { id: "w-3", name: "אריאל גולן", role: "עוזר בדוכן פופקורן", rating: 4.5, emoji: "👦", badge: null },
+const ORG = { name: "מקלט החיות השכונתי", emoji: "🐾" };
+
+const VOLUNTEERS = [
+  { id: "v-1", name: "יובל כהן",   listing: "טיול ומשחק עם כלבים", rating: 4.9, hours: 38, emoji: "🧑", badge: "מתנדב/ת קבוע/ה" },
+  { id: "v-2", name: "תמר לוי",    listing: "טיול ומשחק עם כלבים", rating: 4.7, hours: 12, emoji: "👩", badge: null },
+  { id: "v-3", name: "אריאל גולן", listing: "טיול ומשחק עם כלבים", rating: 4.5, hours: 4,  emoji: "👦", badge: "חדש/ה" },
 ];
 
-const ACTIVE_JOBS = [
-  { id: "j-1", title: "עוזר בדוכן פופקורן", applicants: 3, pay: "₪55", time: "היום 16:00–22:00" },
-  { id: "j-2", title: "קיפול ומיון בגדים", applicants: 1, pay: "₪50", time: "שישי 10:00–14:00" },
+const ACTIVE_LISTINGS = [
+  { id: "l-1", title: "טיול ומשחק עם כלבים", signups: 4, spots: 6,  time: "היום 16:00–19:00" },
+  { id: "l-2", title: "יום ניקיון במקלט",    signups: 2, spots: 10, time: "שישי 09:00–12:00" },
 ];
 
-function ApplicantCard({ applicant, isApproved, onApprove, onOpenProfile, onOpenChat }) {
+function VolunteerCard({ volunteer, isApproved, onApprove, onOpenProfile, onOpenChat }) {
   return (
     <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}
       transition={{ type: "spring", stiffness: 300, damping: 28 }}
@@ -25,31 +27,31 @@ function ApplicantCard({ applicant, isApproved, onApprove, onOpenProfile, onOpen
         boxShadow: "0 2px 8px rgba(124,58,237,0.06)", padding: "14px", marginBottom: 10 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
         <motion.div whileTap={{ scale: 0.92 }}
-          onClick={() => onOpenProfile?.("worker", { name: applicant.name })}
+          onClick={() => onOpenProfile?.("volunteer", { name: volunteer.name, rating: volunteer.rating, hours: volunteer.hours })}
           style={{ width: 46, height: 46, borderRadius: "50%",
             background: "linear-gradient(135deg,#a78bfa,#7c3aed)",
             display: "flex", alignItems: "center", justifyContent: "center",
             fontSize: 20, cursor: "pointer", flexShrink: 0 }}>
-          {applicant.emoji}
+          {volunteer.emoji}
         </motion.div>
         <div style={{ flex: 1 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 2 }}>
-            <span style={{ fontSize: 14, fontWeight: 800, color: SLATE }}>{applicant.name}</span>
-            {applicant.badge && (
+            <span style={{ fontSize: 14, fontWeight: 800, color: SLATE }}>{volunteer.name}</span>
+            {volunteer.badge && (
               <span style={{ fontSize: 10, fontWeight: 700, color: GOLD, background: "#fef3c7",
                 border: "1px solid #fde68a", borderRadius: 10, padding: "1px 7px" }}>
-                {applicant.badge}
+                {volunteer.badge}
               </span>
             )}
           </div>
           <div style={{ display: "flex", alignItems: "center", gap: 3 }}>
             {[1,2,3,4,5].map(s => (
               <Star key={s} size={9}
-                fill={s <= Math.round(applicant.rating) ? "#fbbf24" : "#e2e8f0"}
-                color={s <= Math.round(applicant.rating) ? "#fbbf24" : "#e2e8f0"} />
+                fill={s <= Math.round(volunteer.rating) ? "#fbbf24" : "#e2e8f0"}
+                color={s <= Math.round(volunteer.rating) ? "#fbbf24" : "#e2e8f0"} />
             ))}
             <span style={{ fontSize: 11, color: MUTED, fontWeight: 600, marginRight: 2 }}>
-              {applicant.rating}
+              {volunteer.rating} &bull; {volunteer.hours} שעות
             </span>
           </div>
         </div>
@@ -63,12 +65,12 @@ function ApplicantCard({ applicant, isApproved, onApprove, onOpenProfile, onOpen
             </div>
             <motion.button whileTap={{ scale: 0.9 }}
               onClick={() => onOpenChat?.({
-                workerId:     applicant.id,
-                workerName:   applicant.name,
-                workerEmoji:  applicant.emoji,
-                employerName: "סינמה סיטי",
-                employerEmoji: "🍿",
-                jobTitle:     applicant.role,
+                volunteerId:    volunteer.id,
+                volunteerName:  volunteer.name,
+                volunteerEmoji: volunteer.emoji,
+                orgName:        ORG.name,
+                orgEmoji:       ORG.emoji,
+                title:          volunteer.listing,
                 status:       "approved",
               })}
               style={{ width: 34, height: 34, borderRadius: "50%", background: "#ede9fe",
@@ -78,12 +80,12 @@ function ApplicantCard({ applicant, isApproved, onApprove, onOpenProfile, onOpen
             </motion.button>
           </div>
         ) : (
-          <motion.button whileTap={{ scale: 0.95 }} onClick={() => onApprove(applicant.id)}
+          <motion.button whileTap={{ scale: 0.95 }} onClick={() => onApprove(volunteer.id)}
             style={{ background: "linear-gradient(135deg,#9333ea,#ec4899)", color: "#fff",
               border: "none", borderRadius: 20, padding: "7px 14px", fontSize: 12,
               fontWeight: 700, cursor: "pointer", fontFamily: "inherit",
               boxShadow: "0 3px 10px rgba(147,51,234,0.3)" }}>
-            אשר ✓
+            אשר הגעה ✓
           </motion.button>
         )}
       </div>
@@ -91,8 +93,8 @@ function ApplicantCard({ applicant, isApproved, onApprove, onOpenProfile, onOpen
   );
 }
 
-export default function JestaEmployerDashboard({
-  onBack, onOpenCreate, onApproveWorker, approvedWorkerIds, onOpenProfile, onOpenChat
+export default function JestaOrgDashboard({
+  onBack, onOpenCreate, onApproveVolunteer, approvedVolunteerIds, onOpenProfile, onOpenChat
 }) {
   return (
     <div dir="rtl" style={{ fontFamily: "'Heebo','Segoe UI',system-ui,sans-serif",
@@ -111,10 +113,10 @@ export default function JestaEmployerDashboard({
             </motion.button>
             <div>
               <div style={{ fontSize: 20, fontWeight: 900, color: SLATE }}>
-                דאשבורד מעסיק 📊
+                דאשבורד ארגון 📊
               </div>
               <div style={{ fontSize: 13, color: MUTED, fontWeight: 500 }}>
-                3 ג׳סטות פעילות
+                {ORG.name}
               </div>
             </div>
           </div>
@@ -133,9 +135,9 @@ export default function JestaEmployerDashboard({
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr",
         background: "#fff", borderBottom: "1px solid #ede9fe", flexShrink: 0 }}>
         {[
-          { label: "פעילות", value: "3", icon: BarChart3, color: VIOLET },
-          { label: "מועמדים", value: "4", icon: Users, color: "#059669" },
-          { label: "שולמו", value: "₪2,400", icon: CheckCircle2, color: GOLD },
+          { label: "התנדבויות פעילות", value: "2", icon: BarChart3, color: VIOLET },
+          { label: "מתנדבים רשומים", value: "6", icon: Users, color: "#059669" },
+          { label: "שעות שנתרמו", value: "312", icon: HeartHandshake, color: GOLD },
         ].map(({ label, value, icon: Icon, color }, i) => (
           <div key={i} style={{ padding: "12px 8px", textAlign: "center",
             borderLeft: i > 0 ? "1px solid #f1f0fb" : "none" }}>
@@ -152,38 +154,38 @@ export default function JestaEmployerDashboard({
       <div style={{ flex: 1, overflowY: "auto", padding: "16px 14px 24px" }}>
         <div style={{ fontSize: 13, fontWeight: 700, color: MUTED, marginBottom: 10,
           textTransform: "uppercase", letterSpacing: 0.5 }}>
-          ג׳סטות פעילות
+          התנדבויות פעילות
         </div>
-        {ACTIVE_JOBS.map((job) => (
-          <div key={job.id} style={{ background: "#fff", borderRadius: 16,
+        {ACTIVE_LISTINGS.map((listing) => (
+          <div key={listing.id} style={{ background: "#fff", borderRadius: 16,
             border: "1px solid #ede9fe", padding: "13px 14px", marginBottom: 10,
             display: "flex", alignItems: "center", gap: 10 }}>
             <div style={{ flex: 1 }}>
-              <div style={{ fontSize: 14, fontWeight: 800, color: SLATE }}>{job.title}</div>
+              <div style={{ fontSize: 14, fontWeight: 800, color: SLATE }}>{listing.title}</div>
               <div style={{ display: "flex", gap: 12, marginTop: 4 }}>
                 <span style={{ fontSize: 11.5, color: MUTED, fontWeight: 500 }}>
                   <Clock size={10} color="#c4b5fd"
-                    style={{ display: "inline", marginLeft: 3 }} />{job.time}
+                    style={{ display: "inline", marginLeft: 3 }} />{listing.time}
                 </span>
               </div>
             </div>
             <div style={{ textAlign: "left", flexShrink: 0 }}>
-              <div style={{ fontSize: 14, fontWeight: 900, color: "#5b21b6" }}>{job.pay}</div>
-              <div style={{ fontSize: 11, color: MUTED }}>{job.applicants} מועמדים</div>
+              <div style={{ fontSize: 14, fontWeight: 900, color: "#5b21b6" }}>{listing.signups}/{listing.spots}</div>
+              <div style={{ fontSize: 11, color: MUTED }}>נרשמו</div>
             </div>
           </div>
         ))}
 
         <div style={{ fontSize: 13, fontWeight: 700, color: MUTED, marginBottom: 10,
           marginTop: 6, textTransform: "uppercase", letterSpacing: 0.5 }}>
-          מועמדים לאישור
+          מתנדבים שנרשמו
         </div>
-        {APPLICANTS.map((applicant) => (
-          <ApplicantCard
-            key={applicant.id}
-            applicant={applicant}
-            isApproved={approvedWorkerIds.has(applicant.id)}
-            onApprove={onApproveWorker}
+        {VOLUNTEERS.map((volunteer) => (
+          <VolunteerCard
+            key={volunteer.id}
+            volunteer={volunteer}
+            isApproved={approvedVolunteerIds.has(volunteer.id)}
+            onApprove={onApproveVolunteer}
             onOpenProfile={onOpenProfile}
             onOpenChat={onOpenChat}
           />

@@ -1,14 +1,16 @@
 /**
- * JestaPending — "Waiting for employer approval" screen
+ * JestaPending — "Waiting for the organization to confirm" screen
  */
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { CheckCircle2, Clock, MapPin, Zap } from "lucide-react";
+import { causeById } from "../data/opportunities";
+import { BRAND } from "../config/platform";
 
-const STAGES = [
-  { id: 0, text: "שולחים בקשה לאורן...",          sub: "מעבירים את הפרופיל שלך",          icon: "📡", done: false },
-  { id: 1, text: "אורן בודק את הפרופיל שלך",      sub: "בדרך כלל זה לוקח כמה דקות",       icon: "👀", done: false },
-  { id: 2, text: "הבקשה התקבלה! 🎉",              sub: "אורן ממתין לך ב-16:00 בדיוק",     icon: "✅", done: true  },
+const buildStages = (host, org) => [
+  { id: 0, text: `שולחים את ההרשמה ל${host}...`, sub: `מעבירים את הפרופיל שלך ל${org}`, done: false },
+  { id: 1, text: `${host} מאשר/ת את ההרשמה`,     sub: "בדרך כלל זה לוקח כמה דקות",     done: false },
+  { id: 2, text: "נרשמת! תודה שבאת לעזור 💜",     sub: `${host} מחכה לך במקום`,          done: true  },
 ];
 
 const RINGS = [
@@ -30,15 +32,15 @@ function FloatParticle({ emoji, x, delay, duration }) {
 }
 
 const BG_PARTICLES = [
-  { emoji: "⚡", x: 12,  delay: 0,   duration: 3.2 },
+  { emoji: "💜", x: 12,  delay: 0,   duration: 3.2 },
   { emoji: "⭐", x: 28,  delay: 1.1, duration: 3.8 },
   { emoji: "✨", x: 55,  delay: 0.5, duration: 2.9 },
-  { emoji: "⚡", x: 70,  delay: 1.7, duration: 3.5 },
+  { emoji: "🤝", x: 70,  delay: 1.7, duration: 3.5 },
   { emoji: "⭐", x: 85,  delay: 0.3, duration: 4.0 },
   { emoji: "✨", x: 42,  delay: 2.1, duration: 3.1 },
 ];
 
-export default function JestaPending({ job, onBack }) {
+export default function JestaPending({ opp, onBack }) {
   const [stageIdx, setStageIdx] = useState(0);
 
   useEffect(() => {
@@ -47,13 +49,15 @@ export default function JestaPending({ job, onBack }) {
     return () => { clearTimeout(t1); clearTimeout(t2); };
   }, []);
 
+  const org      = opp?.org        ?? "הארגון";
+  const host     = opp?.host?.name ?? "הרכז/ת";
+  const hostEmoji = opp?.host?.emoji ?? "🤝";
+  const time     = opp?.time       ?? "";
+  const dist     = opp?.dist       ?? "";
+  const cause    = causeById(opp?.cause);
+  const STAGES   = buildStages(host, org);
   const stage    = STAGES[stageIdx];
   const isDone   = stage.done;
-  const title    = job?.title    ?? "עוזר בדוכן פופקורן";
-  const employer = job?.employer ?? "סינמה סיטי";
-  const pay      = job?.pay      ?? "₪55";
-  const time     = job?.time     ?? "היום, 16:00–22:00";
-  const dist     = job?.dist     ?? "700 מטר ממך";
 
   return (
     <div dir="rtl" style={{ fontFamily: "'Heebo','Segoe UI',system-ui,sans-serif", width: "100%", height: "100%", background: "linear-gradient(160deg, #3b0f8c 0%, #1e0654 45%, #0d0328 100%)", display: "flex", flexDirection: "column", position: "relative", overflow: "hidden" }}>
@@ -64,7 +68,7 @@ export default function JestaPending({ job, onBack }) {
         <motion.button whileTap={{ scale: 0.88 }} onClick={onBack}
           style={{ width: 36, height: 36, borderRadius: "50%", background: "rgba(255,255,255,0.1)", border: "1px solid rgba(255,255,255,0.2)", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", color: "#fff", fontSize: 18 }}>✕</motion.button>
         <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
-          <span style={{ fontSize: 22, fontWeight: 900, color: "#fff", letterSpacing: -0.5 }}>גסטה</span>
+          <span style={{ fontSize: 22, fontWeight: 900, color: "#fff", letterSpacing: -0.5 }}>{BRAND.name}</span>
           <Zap size={14} fill="#facc15" color="#facc15" />
         </div>
         <div style={{ width: 36 }} />
@@ -81,7 +85,7 @@ export default function JestaPending({ job, onBack }) {
             animate={isDone ? { scale: [1, 1.12, 1.06], boxShadow: ["0 0 0 0px rgba(74,222,128,0)", "0 0 0 12px rgba(74,222,128,0.25)", "0 0 0 6px rgba(74,222,128,0.15)"] } : { scale: [1, 1.03, 1] }}
             transition={{ duration: 1.4, repeat: Infinity, ease: "easeInOut" }}
             style={{ width: 88, height: 88, borderRadius: "50%", background: isDone ? "linear-gradient(135deg, #4ade80, #16a34a)" : "linear-gradient(135deg, #a78bfa, #7c3aed)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 38, border: `3px solid ${isDone ? "#4ade80" : "#c4b5fd"}`, boxShadow: isDone ? "0 0 32px rgba(74,222,128,0.5)" : "0 0 32px rgba(167,139,250,0.45)", zIndex: 2 }}>
-            {isDone ? "✅" : "👨‍💼"}
+            {isDone ? "✅" : hostEmoji}
           </motion.div>
         </div>
 
@@ -105,12 +109,12 @@ export default function JestaPending({ job, onBack }) {
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3, duration: 0.45 }}
           style={{ background: "rgba(255,255,255,0.07)", backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)", border: "1px solid rgba(255,255,255,0.12)", borderRadius: 20, padding: "14px 16px" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
-            <div style={{ width: 40, height: 40, borderRadius: "50%", background: "linear-gradient(135deg, #a78bfa, #7c3aed)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18, flexShrink: 0 }}>👨‍💼</div>
+            <div style={{ width: 40, height: 40, borderRadius: "50%", background: "linear-gradient(135deg, #a78bfa, #7c3aed)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18, flexShrink: 0 }}>{hostEmoji}</div>
             <div>
-              <div style={{ fontSize: 13, fontWeight: 800, color: "#fff" }}>אורן / {employer}</div>
-              <div style={{ fontSize: 11.5, color: "rgba(196,181,253,0.75)", fontWeight: 500 }}>מעסיק מאומת ⭐</div>
+              <div style={{ fontSize: 13, fontWeight: 800, color: "#fff" }}>{host} / {org}</div>
+              <div style={{ fontSize: 11.5, color: "rgba(196,181,253,0.75)", fontWeight: 500 }}>ארגון מאומת ⭐</div>
             </div>
-            <div style={{ marginRight: "auto", fontSize: 17, fontWeight: 900, color: "#a3e635" }}>{pay}<span style={{ fontSize: 11, fontWeight: 500, color: "rgba(163,230,53,0.7)" }}>/שעה</span></div>
+            <div style={{ marginRight: "auto", fontSize: 15, fontWeight: 900, color: "#a3e635" }}>{cause.emoji} +{opp?.durationHours ?? 0}<span style={{ fontSize: 11, fontWeight: 500, color: "rgba(163,230,53,0.7)" }}> שעות</span></div>
           </div>
           <div style={{ height: 1, background: "rgba(255,255,255,0.08)", marginBottom: 12 }} />
           <div style={{ display: "flex", gap: 16 }}>
@@ -134,7 +138,7 @@ export default function JestaPending({ job, onBack }) {
           <AnimatePresence mode="wait">
             {isDone ? (
               <motion.span key="done" initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                <CheckCircle2 size={16} strokeWidth={2.5} /> אישור! נתראה שם 🎉
+                <CheckCircle2 size={16} strokeWidth={2.5} /> מעולה! נתראה שם 🎉
               </motion.span>
             ) : (
               <motion.span key="wait" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} style={{ display: "flex", alignItems: "center", gap: 6 }}>
